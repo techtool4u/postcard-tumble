@@ -1,0 +1,1839 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Postcard tumble</title>
+    <meta
+      name="claude:search"
+      content="A playable falling-tile jigsaw puzzle game. Face-down cards wait in a stack above each column of a red post box, drop when space opens and turn over into torn postcard pieces; the player drags pieces together, finished postcards clear, and more pieces drop in. Bright illustrated postcards, levels, hints, a wand and a collectable album. Also known as a jigsaw drop, jigsaw solitaire or picture-matching block puzzle prototype."
+    />
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito+Sans:wght@500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+body {
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+:root {
+  color-scheme: light;
+  --red: #c9302c;
+  --deep: #8f1a1d;
+  --pit: #3d0d14;
+  --enamel: #fff8ea;
+  --ink: #2b1114;
+  --sun: #ffd23f;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  background: var(--red);
+  color: var(--enamel);
+  font:
+    700 16px/1.4 "Nunito Sans",
+    system-ui,
+    sans-serif;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+h1,
+h2,
+b.num {
+  font-family: "Bowlby One", Impact, sans-serif;
+  font-weight: 400;
+  line-height: 1.05;
+  margin: 0;
+}
+#app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: center;
+  gap: 40px;
+  padding-block: 10px;
+  padding-left: max(4vw, 16px, env(safe-area-inset-left, 0px));
+  padding-right: max(4vw, 16px, env(safe-area-inset-right, 0px));
+}
+#game {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  gap: 8px;
+}
+header {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+header h1 {
+  font-size: clamp(19px, 5.6vw, 26px);
+}
+header div {
+  display: flex;
+  gap: 6px;
+}
+.ic {
+  background: var(--deep);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+}
+.ic svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+#stage {
+  flex: 1;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+#box {
+  position: relative;
+  background: var(--deep);
+  border-radius: 26px 26px 14px 14px;
+  padding: 12px 12px 12px;
+  box-shadow:
+    inset 0 3px 0 #e4605a,
+    0 8px 0 #7a1418;
+}
+#plate {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--enamel);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 6px 14px;
+  height: 44px;
+  font-size: 14px;
+}
+#plate span {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+#plate b.num {
+  font-size: 20px;
+}
+#slot {
+  height: 26px;
+  margin: 8px -4px 0;
+  background: #1d0509;
+  border-radius: 8px 8px 0 0;
+  box-shadow:
+    inset 0 5px 0 #000,
+    0 -3px 0 #e4605a;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: end;
+  padding: 0 4px;
+  overflow: hidden;
+}
+.stack {
+  position: relative;
+  height: 100%;
+}
+.stack.step {
+  animation: step 0.26s ease-out;
+}
+@keyframes step {
+  from {
+    transform: translateY(-12px);
+  }
+}
+.back,
+.tile.down::after {
+  background: #f3e3c3;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 3px #fff8ea,
+    inset 0 0 0 7px #f4b8a6,
+    inset 0 0 0 10px #f3e3c3,
+    inset 0 0 0 12px #b9d7ea;
+}
+.back {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  height: var(--ch, 60px);
+  filter: drop-shadow(0 2px 0 #7b5a3c);
+}
+.stack b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1;
+}
+.tile.down::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+}
+.tile.down .face {
+  visibility: hidden;
+}
+.tile.turn::after {
+  animation: away 0.13s ease-in forwards;
+}
+.tile.open .face {
+  animation: flip 0.16s ease-out;
+}
+@keyframes away {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes flip {
+  from {
+    transform: scaleX(0);
+  }
+}
+#board {
+  position: relative;
+  background: var(--pit);
+  border-radius: 0 0 8px 8px;
+  clip-path: inset(0 -60px -60px -60px);
+  touch-action: none;
+  cursor: grab;
+}
+#board:active {
+  cursor: grabbing;
+}
+#board::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(#0008, #0000 46px);
+  z-index: 0;
+}
+.cell {
+  position: absolute;
+  background: #54141d;
+  border-radius: 7px;
+}
+.tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  will-change: transform;
+}
+.tile.new {
+  z-index: 1;
+}
+.face {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  transition: clip-path 0.16s;
+}
+.tile.lift {
+  z-index: 20;
+  filter: drop-shadow(0 8px 5px #0009);
+  transition: none !important;
+}
+.tile.sel .face,
+.tile.hint .face {
+  animation: pulse 0.7s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  to {
+    filter: brightness(1.35) saturate(1.2);
+    transform: scale(0.93);
+  }
+}
+.ghost {
+  position: absolute;
+  z-index: 15;
+  border: 3px solid var(--sun);
+  border-radius: 8px;
+  pointer-events: none;
+}
+#cur {
+  position: absolute;
+  z-index: 18;
+  border: 4px solid #fff;
+  border-radius: 10px;
+  pointer-events: none;
+}
+.card {
+  background-size: 100% 100%;
+  border-radius: 5px;
+}
+.fly {
+  position: absolute;
+  z-index: 30;
+  box-shadow:
+    0 0 0 4px var(--enamel),
+    0 10px 18px #0007;
+  pointer-events: none;
+}
+#tip {
+  min-height: 24px;
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 15px;
+  width: 100%;
+  max-width: 440px;
+}
+#tools {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  max-width: 440px;
+}
+#tools button {
+  flex: 1;
+  background: var(--enamel);
+  color: var(--ink);
+  border-radius: 14px;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 #7a1418;
+}
+#tools button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #7a1418;
+}
+#tools button:disabled {
+  background: #e3a39c;
+  cursor: default;
+}
+#tools svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+#tools em {
+  font-style: normal;
+  background: var(--ink);
+  color: var(--enamel);
+  border-radius: 99px;
+  padding: 1px 9px;
+  font-size: 14px;
+}
+#album {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #f2dfba;
+  color: var(--ink);
+  overflow: auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) max(5vw, 16px, env(safe-area-inset-right, 0px)) 32px
+    max(5vw, 16px, env(safe-area-inset-left, 0px));
+  display: none;
+}
+#album.open {
+  display: block;
+}
+#album .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#album h2 {
+  font-size: 26px;
+}
+#album h3 {
+  font-size: 16px;
+  font-weight: 800;
+  margin: 22px 0 8px;
+}
+#album p {
+  margin: 6px 0 14px;
+  font-size: 15px;
+  font-weight: 500;
+}
+#album .x {
+  background: var(--ink);
+  color: #fff;
+  border-radius: 12px;
+  padding: 0 16px;
+}
+#cards {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  align-items: center;
+}
+#cards div {
+  aspect-ratio: 3/4;
+  display: grid;
+  place-items: center;
+  background: #e2c894;
+  border-radius: 6px;
+  padding: 4px;
+}
+#cards i {
+  display: block;
+  background-size: 100% 100%;
+  box-shadow: 0 1px 3px #0005;
+}
+#levels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+#levels button {
+  background: #e2c894;
+  border-radius: 10px;
+}
+#levels button[aria-current="true"] {
+  background: var(--red);
+  color: #fff;
+}
+#win {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: #3d0d14f2;
+  border-radius: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  padding: 16px;
+}
+#win h2 {
+  font-size: 30px;
+  color: var(--sun);
+}
+#win p {
+  margin: 0;
+  max-width: 30ch;
+}
+#fan {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 260px;
+}
+#fan i {
+  display: block;
+  box-shadow: 0 2px 4px #0008;
+}
+#win button {
+  background: var(--sun);
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 0 28px;
+  min-height: 52px;
+  font-weight: 800;
+  font-size: 18px;
+}
+@media (min-width: 960px) {
+  #app {
+    grid-template-columns: minmax(0, 460px) minmax(0, 380px);
+    gap: 56px;
+    padding-block: 20px;
+  }
+  #album {
+    display: block;
+    position: static;
+    border-radius: 18px;
+    padding: 22px 24px;
+    align-self: center;
+    max-height: 100%;
+  }
+  #album .x,
+  #openAlbum {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile.sel .face,
+  .tile.hint .face {
+    animation: none;
+    filter: brightness(1.35);
+  }
+}
+</style>
+  </head>
+  <body>
+    <div id="app">
+      <main id="game">
+        <header>
+          <h1>Postcard tumble</h1>
+          <div>
+            <button class="ic" id="restart" aria-label="Restart level">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.6"
+                stroke-linecap="round"
+              >
+                <path d="M5 12a7 7 0 1 0 2.2-5.1" />
+                <path d="M4.5 3.5v4.7h4.7" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <button class="ic" id="sound" aria-label="Sound" aria-pressed="true">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M3 9h4l6-5v16l-6-5H3z" />
+                <path
+                  id="waves"
+                  d="M16 8.5q3 3.5 0 7M18.6 6q5 6 0 12"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+            <button class="ic" id="openAlbum">Album</button>
+          </div>
+        </header>
+        <div id="stage">
+          <div id="box">
+            <div id="plate">
+              <span>Level <b class="num" id="lv">1</b></span
+              ><span><b class="num" id="left">0</b> to drop</span
+              ><span><b class="num" id="mv">0</b> moves</span>
+            </div>
+            <div id="slot" aria-hidden="true"></div>
+            <div
+              id="board"
+              tabindex="0"
+              role="application"
+              aria-label="Puzzle board. Arrow keys move the cursor, space picks up and drops a piece."
+            ></div>
+            <div id="win" hidden>
+              <h2 id="wt">All posted!</h2>
+              <div id="fan"></div>
+              <p id="wp"></p>
+              <button id="next">Next level</button>
+            </div>
+          </div>
+        </div>
+        <p id="tip" aria-live="polite"></p>
+        <div id="tools">
+          <button id="hint">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="round"
+            >
+              <circle cx="10" cy="10" r="6.5" />
+              <path d="m15 15 6 6" /></svg
+            >Hint <em id="hn">3</em>
+          </button>
+          <button id="wand">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="m3 18.5 10-10 2.5 2.5-10 10z" />
+              <path d="m18 1 1.3 3.7L23 6l-3.700 1.300L18 11l-1.300-3.700L13 6l3.700-1.300z" /></svg
+            >Wand <em id="wn">3</em>
+          </button>
+        </div>
+      </main>
+      <aside id="album" aria-label="Album">
+        <div class="top">
+          <h2>Album</h2>
+          <button class="x" id="closeAlbum">Close</button>
+        </div>
+        <p id="atext"></p>
+        <div id="cards"></div>
+        <h3>Jump to a level</h3>
+        <div id="levels"></div>
+        <h3>How it works</h3>
+        <p>
+          Drag a piece onto any other to swap them. Pieces that fit stick together and move as one. Finish a
+          postcard and it clears. Face-down cards wait in a stack above each column, with the number left in
+          it. When a space opens in that column, the next card drops and turns over. You can also tap a piece,
+          then tap where it should go. Every level can be finished without a hint or the wand.
+        </p>
+      </aside>
+    </div>
+
+    <script type="module">
+/* ---------- Artwork: every postcard is drawn here. One board cell = 60 x 80 units. ---------- */
+const lg = (id, a, b) =>
+  `<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const R = (x, y, w, h, f, r = 0) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" rx="${r}"/>`;
+const C = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const E = (x, y, a, b, f, t = 0) =>
+  `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" transform="rotate(${t} ${x} ${y})"/>`;
+const P = (d, f) => `<path d="${d}" fill="${f}"/>`;
+const L = (d, s, w = 3) =>
+  `<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const dots = (n, f, W, H, r = 1.5) =>
+  Array.from({ length: n }, (_, i) => C((i * 37 + 11) % W, (i * 53 + 17) % H, r + (i % 3) * 0.5, f)).join("");
+const pine = (x, y, s, f) =>
+  P(
+    `M${x} ${y - 40 * s}l${12 * s} ${18 * s}h${-5 * s}l${9 * s} ${18 * s}h${-32 * s}l${9 * s} ${-18 * s}h${-5 * s}z`,
+    f,
+  ) + R(x - 2 * s, y - 4 * s, 4 * s, 7 * s, "#6b3f2a");
+const S = [
+  [
+    "Lighthouse",
+    2,
+    2,
+    lg("g", "#ff8f70", "#ffe0a3") +
+      R(0, 0, 120, 160, "url(#g)") +
+      C(26, 74, 15, "#fff3c9") +
+      P("M66 34 0 12v34z", "#fff6cf99") +
+      R(0, 92, 120, 68, "#1f7a94") +
+      L("M8 106h22M40 114h20M6 126h16M92 104h20M30 140h24", "#7fd0d8") +
+      P("M48 160q4-30 30-34 34-2 42 34z", "#4a3b4a") +
+      P("M56 160q6-24 24-30l8 30z", "#6d5868") +
+      P("M64 128 70 46h18l6 82z", "#fff") +
+      P("M80 46h8l6 82H82z", "#dcd3d6") +
+      P("M68.500 66h21l1.500 18H67.300zM66 102h26.500l1.300 17H64.800z", "#d93636") +
+      R(67, 30, 24, 16, "#ffe66b") +
+      R(64, 44, 30, 5, "#333") +
+      P("M64 31 79 17l15 14z", "#b3222a"),
+  ],
+  [
+    "Balloon",
+    2,
+    2,
+    lg("g", "#4fc3c0", "#d8f5e4") +
+      R(0, 0, 120, 160, "url(#g)") +
+      E(22, 38, 16, 7, "#fff") +
+      E(34, 33, 10, 7, "#fff") +
+      E(102, 88, 16, 6, "#fff") +
+      P("M0 128q30-26 62-8t58-10v50H0z", "#57a653") +
+      P("M0 146q40-18 120-2v16H0z", "#2f7d46") +
+      P("M60 16c-32 0-38 34-26 52 8 12 16 17 18 24h16c2-7 10-12 18-24 12-18 6-52-26-52z", "#f04e8a") +
+      P("M60 16c-16 6-18 50-6 76h12c12-26 10-70-6-76z", "#ffd23f") +
+      P("M60 16c-32 0-38 34-26 52 8 12 16 17 18 24h2C34 70 38 24 60 16z", "#c9306c") +
+      L("M53 92l2 14M67 92l-2 14", "#6b3f2a", 2) +
+      R(51, 106, 18, 14, "#a8673a", 3),
+  ],
+  [
+    "Goldfish",
+    2,
+    2,
+    R(0, 0, 120, 160, "#ffc531") +
+      dots(26, "#ff9d2e", 120, 126, 4) +
+      R(0, 122, 120, 38, "#7a3322") +
+      R(0, 122, 120, 5, "#a34c33") +
+      P("M34 38h52c30 26 24 94-8 100H42C10 132 4 64 34 38z", "#e9fbff") +
+      P("M17 66h86c8 32-4 66-25 72H42C21 132 9 98 17 66z", "#58bfe0") +
+      P("M27 120q33-8 66 0-8 16-15 18H42q-10-3-15-18z", "#f2d9a0") +
+      L("M34 122q-8-16 2-30M86 122q8-18-2-28", "#2f8f5b", 4) +
+      P("M78 92q14-14 18-10-4 10 0 20-8 2-18-10z", "#f2541b") +
+      E(62, 92, 20, 13, "#ff7a1f") +
+      P("M54 80q10-12 18 1z", "#f2541b") +
+      C(51, 89, 3.5, "#fff") +
+      C(50.5, 89, 1.8, "#111") +
+      L("M32 46q-12 14-12 34", "#fff", 4),
+  ],
+  [
+    "Cactus",
+    2,
+    2,
+    R(0, 0, 120, 160, "#f7a1b9") +
+      [0, 1, 2, 3, 4, 5].map((i) => R(i * 20, 0, 10, 128, "#f9b6c9")).join("") +
+      R(0, 128, 120, 32, "#8d3b72") +
+      L("M36 62v16q0 12 14 12M84 46v20q0 12-14 12", "#2c8a5c", 15) +
+      R(45, 26, 30, 90, "#3aa66d", 15) +
+      P("M62 26q13 2 13 15v75H62z", "#2c8a5c") +
+      L("M53 42v60M60 36v70M68 42v60", "#bdf0c8", 1.5) +
+      C(60, 22, 9, "#ffdf3d") +
+      C(52, 19, 5, "#fff") +
+      C(68, 19, 5, "#fff") +
+      C(60, 12, 5, "#fff") +
+      C(60, 22, 4.5, "#f08a24") +
+      P("M32 104h56l-6 42H38z", "#2b6fd1") +
+      P("M66 104h22l-6 42H66z", "#1c4f9c") +
+      R(28, 100, 64, 11, "#4b8dea", 3),
+  ],
+  [
+    "Night sail",
+    2,
+    2,
+    lg("g", "#141c4d", "#4853a6") +
+      R(0, 0, 120, 160, "url(#g)") +
+      dots(22, "#fff", 120, 90, 0.6) +
+      C(78, 46, 27, "#fdf0c0") +
+      C(70, 40, 5, "#ead79a") +
+      C(88, 54, 7, "#ead79a") +
+      C(84, 34, 3, "#ead79a") +
+      R(0, 112, 120, 48, "#0d1238") +
+      L("M62 122h34M68 132h22M72 142h14M10 128h16M20 146h22", "#f3e2a6", 2.5) +
+      P("M54 34v74H20q24-32 34-74z", "#fff") +
+      P("M59 44q26 34 28 64H59z", "#f45b69") +
+      R(55, 28, 3, 86, "#c98d5a") +
+      P("M14 112h84q-8 18-22 18H34q-14 0-20-18z", "#b25a36"),
+  ],
+  [
+    "Owl",
+    2,
+    2,
+    R(0, 0, 120, 160, "#0f4a45") +
+      [
+        [10, 20],
+        [104, 16],
+        [18, 60],
+        [110, 62],
+        [8, 104],
+        [104, 110],
+      ]
+        .map(([x, y], i) => E(x, y, 17, 8, i % 2 ? "#1d7363" : "#2a8a6c", i * 40))
+        .join("") +
+      L("M0 134q50-8 120 4", "#6b4029", 11) +
+      E(60, 86, 31, 44, "#b06c3c") +
+      P("M34 54q-6-18-2-24 10 2 18 12h20q8-10 18-12 4 6-2 24z", "#b06c3c") +
+      E(60, 98, 20, 28, "#f3d8a4") +
+      [82, 94, 106].map((y) => L(`M48 ${y}q4 5 8 0q4 5 8 0q4 5 8 0`, "#b06c3c", 2)).join("") +
+      C(47, 62, 14, "#fff") +
+      C(73, 62, 14, "#fff") +
+      C(47, 62, 8, "#ffb21e") +
+      C(73, 62, 8, "#ffb21e") +
+      C(47, 62, 4.5, "#111") +
+      C(73, 62, 4.5, "#111") +
+      P("M55 70h10l-5 10z", "#f0802b") +
+      P("M30 76q-8 28 8 48 4-26-8-48zM90 76q8 28-8 48-4-26 8-48z", "#7d4423") +
+      L("M50 128v7M56 129v6M64 129v6M70 128v7", "#f0802b", 4),
+  ],
+  [
+    "Teapot",
+    2,
+    2,
+    R(0, 0, 120, 160, "#cfb8f2") +
+      [0, 1, 2, 3].map((i) => C(15 + i * 30, 24, 9, "#b497e6") + C(i * 30, 54, 6, "#e4d6fb")).join("") +
+      R(0, 118, 120, 42, "#fff") +
+      [0, 1, 2, 3, 4, 5]
+        .map(
+          (i) =>
+            R(i * 24, 118, 12, 14, "#e8476a") +
+            R(i * 24 + 12, 132, 12, 14, "#e8476a") +
+            R(i * 24, 146, 12, 14, "#e8476a"),
+        )
+        .join("") +
+      L("M50 40q-6-8 0-16M62 36q-6-8 0-16", "#fff", 3) +
+      L("M88 74q22-4 20 16t-24 20", "#12776f", 8) +
+      P("M36 92Q16 92 12 64l10-2q4 14 18 14z", "#12776f") +
+      P("M32 68h58q12 48-14 62H46q-26-14-14-62z", "#1fa396") +
+      P("M74 68h16q12 48-14 62H62q22-20 12-62z", "#12776f") +
+      E(61, 68, 29, 7, "#54cdbf") +
+      C(61, 57, 6, "#ffd23f") +
+      [
+        [46, 96],
+        [60, 106],
+        [74, 94],
+      ]
+        .map(([x, y]) => C(x, y, 6, "#fff") + C(x, y, 2.5, "#ffd23f"))
+        .join(""),
+  ],
+  [
+    "Snow cabin",
+    2,
+    2,
+    lg("g", "#5aa5dc", "#d6eefb") +
+      R(0, 0, 120, 160, "url(#g)") +
+      P("M-6 100 34 34l24 36 16-20 52 54z", "#8396bd") +
+      P("M34 34 18 60l10-4 6 8 8-8 8 2zM74 50l-9 12 9-2 7 6 4-5z", "#fff") +
+      P("M0 104q50-20 120 0v56H0z", "#f4fbff") +
+      pine(14, 132, 1.1, "#1d5c4d") +
+      pine(104, 128, 1.2, "#1d5c4d") +
+      R(38, 98, 50, 40, "#9a5632") +
+      [106, 114, 122, 130].map((y) => L(`M38 ${y}h50`, "#7c4022", 1.5)).join("") +
+      R(72, 74, 9, 20, "#7c4022") +
+      P("M30 102 63 72l33 30z", "#fff") +
+      P("M38 102 63 80l25 22z", "#b3222a") +
+      R(45, 108, 14, 13, "#ffdc5c") +
+      R(67, 112, 13, 26, "#5b2d18") +
+      L("M76 68q-6-8 2-14t0-14", "#fff", 5) +
+      dots(20, "#fff", 120, 150, 1),
+  ],
+  [
+    "Rocket",
+    2,
+    2,
+    R(0, 0, 120, 160, "#43206b") +
+      dots(26, "#ffe9a8", 120, 160, 0.7) +
+      C(98, 34, 17, "#ff8a5c") +
+      E(98, 34, 28, 5, "#ffd3a8", -18) +
+      C(16, 120, 24, "#2fb3a6") +
+      C(10, 112, 6, "#1f8a80") +
+      C(28, 126, 4, "#1f8a80") +
+      P("M46 118q14 40 14 40t14-40z", "#ffb21e") +
+      P("M53 118q7 24 7 24t7-24z", "#fff3b0") +
+      P("M38 92 22 122l18-6zM82 92l16 30-18-6z", "#e23b4e") +
+      P("M60 18q26 30 20 100H40q-6-70 20-100z", "#f7f4ff") +
+      P("M60 18q26 30 20 100H66q10-56-6-100z", "#cfc6ea") +
+      P("M60 18q12 14 17 34H43q5-20 17-34z", "#e23b4e") +
+      C(60, 72, 11, "#43206b") +
+      C(60, 72, 8, "#74d6ff") +
+      L("M55 70q2-4 6-4", "#fff", 2),
+  ],
+  [
+    "Fox",
+    2,
+    2,
+    R(0, 0, 120, 160, "#f5ecc4") +
+      C(92, 30, 20, "#f7c65b") +
+      P("M0 118q60-16 120 0v42H0z", "#a9b04a") +
+      [
+        [14, 26],
+        [34, 52],
+        [104, 74],
+        [12, 86],
+      ]
+        .map(([x, y], i) => E(x, y, 8, 4, i % 2 ? "#d5563a" : "#e8973a", i * 50 + 20))
+        .join("") +
+      P("M84 142q34-2 26-46-22 8-34 34z", "#e8702a") +
+      P("M110 96q4 16-3 26-8-8-10-18z", "#fff") +
+      P("M38 84h44l8 62H30z", "#e8702a") +
+      P("M50 88h20l-4 40q-6 6-12 0z", "#fff") +
+      P("M26 36 36 62h48l10-26-24 12H50z", "#e8702a") +
+      P("M31 44l6 14 8-8zM89 44l-6 14-8-8z", "#4b2a22") +
+      P("M32 58q28-18 56 0-6 30-28 36-22-6-28-36z", "#e8702a") +
+      P("M32 62q20 4 28 32-22-6-28-32zM88 62q-20 4-28 32 22-6 28-32z", "#fff") +
+      C(48, 68, 3.5, "#2b1114") +
+      C(72, 68, 3.5, "#2b1114") +
+      E(60, 91, 5, 4, "#2b1114") +
+      R(36, 138, 12, 10, "#4b2a22", 4) +
+      R(72, 138, 12, 10, "#4b2a22", 4),
+  ],
+  [
+    "Ice lolly",
+    1,
+    2,
+    R(0, 0, 60, 160, "#a6ecd0") +
+      [0, 1, 2, 3, 4, 5, 6].map((i) => L(`M-10 ${i * 28 + 10}l80-30`, "#c4f5e0", 7)).join("") +
+      R(25, 110, 10, 38, "#d9a566", 5) +
+      R(11, 18, 38, 96, "#ff5f7e", 19) +
+      P("M11 58h38v28H11z", "#ffd23f") +
+      P("M11 86h38v9q0 19-19 19T11 95z", "#8e5cf0") +
+      L("M20 34v48", "#fff9", 5),
+  ],
+  [
+    "Giraffe",
+    1,
+    2,
+    R(0, 0, 60, 160, "#3f8fd6") +
+      C(50, 14, 14, "#fff1a8") +
+      P("M0 142q30-10 60 0v18H0z", "#5aa03c") +
+      P("M22 60h20l10 100H14z", "#ffc04a") +
+      [
+        [26, 74, 5],
+        [36, 82, 5],
+        [25, 94, 6],
+        [39, 102, 6],
+        [25, 116, 7],
+        [41, 124, 7],
+        [26, 140, 8],
+        [43, 146, 6],
+      ]
+        .map(([x, y, r]) => C(x, y, r, "#a85a1f"))
+        .join("") +
+      L("M24 28v-12M36 28v-12", "#a85a1f", 4) +
+      C(24, 15, 4, "#5b2d18") +
+      C(36, 15, 4, "#5b2d18") +
+      E(11, 36, 8, 4, "#ffc04a", 20) +
+      E(49, 36, 8, 4, "#ffc04a", -20) +
+      P("M17 30q13-8 26 0l-2 26q-11 12-22 0z", "#ffc04a") +
+      E(30, 57, 12, 8, "#f7dfb0") +
+      C(22, 39, 3, "#2b1114") +
+      C(38, 39, 3, "#2b1114") +
+      C(26, 56, 1.5, "#5b2d18") +
+      C(34, 56, 1.5, "#5b2d18"),
+  ],
+  [
+    "Tulip",
+    1,
+    2,
+    R(0, 0, 60, 160, "#e4e9ff") +
+      [0, 1, 2].map((i) => R(i * 24, 0, 3, 134, "#c3ccf5")).join("") +
+      R(0, 134, 60, 26, "#4453a8") +
+      L("M30 48v60", "#2f8f4b", 5) +
+      P("M30 98Q10 88 10 58q18 12 20 40zM30 100q18-8 22-32-20 8-22 32z", "#3cab5c") +
+      P("M14 22l9 8 7-12 7 12 9-8q4 34-16 34T14 22z", "#e02f5a") +
+      P("M30 18l7 12 9-8q4 34-16 34 8-16 0-38z", "#b01c45") +
+      P("M16 102h28q-4 10 4 24 4 22-18 22t-18-22q8-14 4-24z", "#fff") +
+      P("M34 102h10q-4 10 4 24 4 22-18 22 12-18 4-46z", "#cdd3ea") +
+      L("M15 124q8 6 15 0t15 0", "#2b6fd1", 3),
+  ],
+  [
+    "Candle",
+    1,
+    2,
+    lg("g", "#5d1a3c", "#2a0c20") +
+      R(0, 0, 60, 160, "url(#g)") +
+      C(30, 40, 27, "#8f2f4a") +
+      C(30, 40, 18, "#c9583f") +
+      P("M30 14q16 20 10 32-10 12-20 0-4-12 10-32z", "#ffb21e") +
+      P("M30 28q8 10 5 18-5 6-10 0-2-8 5-18z", "#fff3b0") +
+      R(29, 48, 2, 10, "#222") +
+      R(19, 56, 22, 70, "#fbeed2", 3) +
+      R(33, 56, 8, 70, "#e0c79c", 3) +
+      P("M19 60q0-5 6-4h16v14q-4 8-6-2-4-8-7 2-4 14-9 2z", "#fff") +
+      P("M8 126h44l-6 14H14z", "#e0a92e") +
+      R(20, 140, 20, 6, "#b37e17"),
+  ],
+  [
+    "Whale",
+    2,
+    1,
+    R(0, 0, 120, 80, "#bfeaf2") +
+      C(16, 14, 9, "#ffe27a") +
+      P("M18 50q2-30 40-30 34 0 42 20 2-12-8-18 14-2 18 8 6-8 8-4-2 20-14 24-6 22-40 22T18 50z", "#2d62b5") +
+      P("M20 54q36 12 82-2-10 20-40 20T20 54z", "#eaf3ff") +
+      L("M50 18q0-10-9-10M50 18q0-10 9-10", "#fff", 3.5) +
+      C(34, 44, 2.8, "#fff") +
+      C(34, 44, 1.5, "#111") +
+      P("M0 62q10-7 20 0t20 0 20 0 20 0 20 0 20 0v18H0z", "#12889f") +
+      P("M0 71q10-6 20 0t20 0 20 0 20 0 20 0 20 0v9H0z", "#0b6579"),
+  ],
+  [
+    "Camper",
+    2,
+    1,
+    lg("g", "#ff7f50", "#ffd08a") +
+      R(0, 0, 120, 80, "url(#g)") +
+      C(98, 24, 12, "#fff0b8") +
+      P("M0 52 18 34h16l10 18zM70 52l14-12h20l16 12z", "#b5482f") +
+      R(0, 52, 120, 28, "#e8a552") +
+      R(0, 64, 120, 16, "#5c5060") +
+      L("M6 74h14M46 74h16M92 74h16", "#ffd23f", 2.5) +
+      R(20, 22, 72, 40, "#1eb0a8", 9) +
+      R(20, 42, 72, 20, "#fff7e6", 5) +
+      R(26, 27, 15, 12, "#263d55", 2) +
+      R(45, 27, 15, 12, "#263d55", 2) +
+      P("M66 27h15q7 5 8 12H66z", "#263d55") +
+      C(90, 52, 3, "#ffd23f") +
+      [36, 76].map((x) => C(x, 63, 8, "#222") + C(x, 63, 3.5, "#ddd")).join("") +
+      R(34, 15, 32, 6, "#a8673a", 2),
+  ],
+  [
+    "Watermelon",
+    2,
+    1,
+    R(0, 0, 120, 80, "#ffe3ee") +
+      [0, 1, 2, 3, 4].map((i) => C(i * 30, 10, 5, "#ffb3cf") + C(i * 30 + 15, 72, 5, "#ffb3cf")).join("") +
+      P("M8 24h104q-6 44-52 44T8 24z", "#23824a") +
+      P("M14 24h92q-6 38-46 38T14 24z", "#e8ffd9") +
+      P("M18 24h84q-6 33-42 33T18 24z", "#f4364c") +
+      [
+        [36, 34],
+        [50, 42],
+        [62, 32],
+        [76, 42],
+        [86, 32],
+      ]
+        .map(([x, y]) => E(x, y, 2, 3.5, "#2b1114", 12))
+        .join(""),
+  ],
+  [
+    "Snail",
+    2,
+    1,
+    R(0, 0, 120, 80, "#cfe063") +
+      P("M0 60q60-10 120 0v20H0z", "#5b8f2b") +
+      L("M12 60q4-18 0-26M106 60q-4-14 2-22", "#5b8f2b", 3) +
+      P("M20 64q50-4 62-8 4-18 12-26 12 2 10 14-2 22-24 22z", "#f0c7a0") +
+      L("M94 32l-4-14M101 33l5-13", "#f0c7a0", 3) +
+      C(90, 17, 3, "#2b1114") +
+      C(106, 19, 3, "#2b1114") +
+      C(52, 40, 24, "#d6477f") +
+      C(52, 40, 17, "#f58ab0") +
+      L("M52 40q6-6 8 2t-8 10-16-8 8-20 24 4", "#a32659", 4) +
+      L("M96 48q4 2 6-1", "#a8673a", 2),
+  ],
+  [
+    "Jellyfish",
+    2,
+    3,
+    lg("g", "#0c6f93", "#08203f") +
+      R(0, 0, 120, 240, "url(#g)") +
+      P("M20 0h24L10 120H0V40zM70 0h22l14 130H86z", "#ffffff18") +
+      L(
+        "M36 94q-14 24 0 46t-4 50M50 96q-8 30 4 54t-4 60M70 96q12 28 0 52t6 56M84 94q14 22 2 46t6 44",
+        "#ff9ecb",
+        5,
+      ) +
+      L("M60 96q-8 22 0 44t0 40", "#ffd8ea", 8) +
+      P("M18 92q0-60 42-60t42 60q-7 10-14 0-7 10-14 0-7 10-14 0-7 10-14 0-7 10-14 0-7 10-14 0z", "#ff5f9e") +
+      P("M72 34q30 8 30 58-7 10-14 0-4 6-8 4 8-40-8-62z", "#cc3a7c") +
+      L("M32 72q2-20 16-28", "#ffd0e4", 5) +
+      P("M0 220q30-16 60-4t60-6v30H0z", "#e0b878") +
+      L("M14 226v-34M14 206l-9-12M14 200l9-12M106 224v-28M106 208l8-12", "#ff7a4d", 5) +
+      P("M94 24l12-7v14z", "#ffd23f") +
+      E(88, 24, 9, 5, "#ffd23f") +
+      P("M22 150l-12-7v14z", "#8ef0d0") +
+      E(26, 150, 8, 5, "#8ef0d0"),
+  ],
+  [
+    "Treehouse",
+    2,
+    3,
+    lg("g", "#fbd25a", "#fff3cf") +
+      R(0, 0, 120, 240, "url(#g)") +
+      P("M0 206q60-18 120 0v34H0z", "#79b04a") +
+      P("M46 220q8-40 4-110h22q-4 70 10 110z", "#7c4a2c") +
+      P("M62 110h10q-4 70 10 110H66z", "#5f351d") +
+      C(28, 56, 28, "#3d8f4a") +
+      C(92, 58, 28, "#2c7540") +
+      C(60, 36, 34, "#4da658") +
+      C(82, 28, 18, "#3d8f4a") +
+      C(40, 24, 10, "#79c96f") +
+      R(26, 96, 68, 44, "#d98a4e") +
+      [104, 113, 122, 131].map((y) => L(`M26 ${y}h68`, "#b56c34", 1.5)).join("") +
+      P("M18 98 60 66l42 32z", "#c8383a") +
+      P("M60 66l42 32H60z", "#9c2428") +
+      R(34, 106, 18, 16, "#bfeaf2") +
+      L("M43 106v16M34 114h18", "#fff", 2) +
+      R(64, 106, 18, 34, "#5f351d", 8) +
+      R(20, 138, 80, 7, "#8a5230") +
+      L("M28 146v72M42 146v72", "#8a5230", 3) +
+      [156, 168, 180, 192, 204].map((y) => L(`M28 ${y}h14`, "#8a5230", 3)).join("") +
+      L("M92 146v34", "#eee", 2) +
+      R(84, 180, 16, 5, "#c8383a") +
+      [
+        [12, 222],
+        [100, 220],
+        [110, 230],
+        [60, 232],
+      ]
+        .map(([x, y]) => C(x, y, 4, "#fff") + C(x, y, 1.8, "#f0802b"))
+        .join(""),
+  ],
+  [
+    "Volcano",
+    3,
+    2,
+    lg("g", "#7a2f6b", "#ff9a6b") +
+      R(0, 0, 180, 160, "url(#g)") +
+      C(146, 44, 15, "#ffe6a0") +
+      C(84, 20, 16, "#b98aa8") +
+      C(66, 26, 11, "#b98aa8") +
+      C(104, 14, 13, "#d6abc2") +
+      P("M30 122 72 44h36l44 78z", "#5a3448") +
+      P("M92 44h16l44 78h-40z", "#40233a") +
+      P("M72 44h36l5 9q-5 18-9 2-5 30-10 10-5 24-11-2-6 12-9-2-4 6-6 0z", "#ff5a2b") +
+      L("M84 44q4-12-6-22M96 44q0-14 10-20", "#ffd23f", 4) +
+      R(0, 120, 180, 40, "#157a8c") +
+      L("M8 132h26M50 146h30M120 134h24M140 150h26M94 130h16", "#6fd3cf", 3) +
+      P("M96 160q4-22 34-24 40 0 50 24z", "#f2d08c") +
+      L("M152 140q-4-30 6-50", "#7c4a2c", 6) +
+      P(
+        "M158 90q-18-14-34 2 18-4 34-2zM158 90q4-20 22-18-14 4-22 18zM158 90q16-2 22 14-10-12-22-14zM158 90q-18 2-22 18 10-14 22-18z",
+        "#2f8f4b",
+      ) +
+      P("M18 126h34l-6 9H24z", "#fff") +
+      L("M34 126v-20", "#7c4a2c", 2) +
+      P("M35 106l13 16H35z", "#ffd23f"),
+  ],
+  [
+    "Viaduct",
+    3,
+    2,
+    lg("g", "#9fdcc0", "#f2fbe0") +
+      R(0, 0, 180, 160, "url(#g)") +
+      P("M0 84q40-44 84-14t96-22v112H0z", "#6fb58a") +
+      P("M0 112q50-24 100-4t80-12v64H0z", "#3f8a5e") +
+      P("M0 78h180v14H0z", "#a69a92") +
+      [0, 1, 2, 3]
+        .map(
+          (i) =>
+            P(`M${i * 48 - 6} 92h48v68h-9v-38q0-18-15-18t-15 18v38h-9z`, "#bdb1a7") +
+            R(i * 48 + 33, 92, 9, 68, "#978a82"),
+        )
+        .join("") +
+      R(0, 74, 180, 5, "#5c5060") +
+      R(10, 44, 44, 28, "#e2b02e", 4) +
+      R(58, 44, 44, 28, "#e2b02e", 4) +
+      [16, 30, 64, 78].map((x) => R(x, 50, 10, 10, "#45384a", 2)).join("") +
+      R(44, 50, 7, 10, "#45384a", 2) +
+      R(92, 50, 7, 10, "#45384a", 2) +
+      R(106, 36, 20, 36, "#23395d", 3) +
+      R(110, 42, 12, 11, "#d6f0ff", 2) +
+      R(122, 48, 36, 24, "#23395d", 6) +
+      R(144, 32, 8, 18, "#23395d") +
+      R(141, 29, 14, 5, "#c9302c") +
+      P("M156 66h12l4 8h-16z", "#c9302c") +
+      [20, 44, 68, 92, 114, 130, 146].map((x) => C(x, 73, 6, "#222") + C(x, 73, 2.5, "#c9302c")).join("") +
+      C(140, 18, 9, "#fff") +
+      C(124, 11, 11, "#fff") +
+      C(104, 12, 8, "#fff"),
+  ],
+].map(([name, w, h, art], id) => ({ id, name, w, h, n: w * h, art }));
+
+/* ---------- Rules ---------- */
+const COLS = 4;
+/* rows on the board, postcards in the level, largest postcard (tiles), how scrambled the deal is */
+const LEVELS = [
+  [4, 6, 4, 4],
+  [4, 8, 4, 8],
+  [5, 9, 4, 12],
+  [5, 11, 6, 16],
+  [5, 12, 6, 20],
+  [5, 14, 6, 26],
+  [5, 16, 6, 32],
+  [5, 18, 6, 40],
+];
+const conf = (l) => LEVELS[l - 1] || [5, 20, 6, 60];
+const rng = (a) => () => {
+  a |= 0;
+  a = (a + 0x6d2b79f5) | 0;
+  let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const shuffle = (a, r) => {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+/* Fair deal: whatever order the player clears in, some unfinished postcard is always fully on the board. */
+function fair(q, cap) {
+  const need = {},
+    got = {};
+  let tiles = 0,
+    at = 0;
+  q.forEach((t) => (need[t.s] = S[t.s].n));
+  for (let T = 0; T < q.length; T++) {
+    while (at < Math.min(q.length, cap + T)) {
+      const s = q[at++].s;
+      got[s] = (got[s] || 0) + 1;
+      if (got[s] === need[s]) tiles += need[s];
+    }
+    if (tiles <= T) return false;
+  }
+  return true;
+}
+function deal(level) {
+  const [rows, n, max, mess] = conf(level),
+    r = rng(level * 7919 + 3);
+  const pics = shuffle(
+    S.filter((s) => s.n <= max),
+    r,
+  ).slice(0, n);
+  let id = 0;
+  const base = pics.flatMap((s) =>
+    Array.from({ length: s.n }, (_, i) => ({ id: id++, s: s.id, fx: i % s.w, fy: Math.floor(i / s.w) })),
+  );
+  for (let k = mess; ; k = k < 1 ? 0 : k * 0.9)
+    for (let t = 0; t < 30; t++) {
+      const q = base
+        .map((x, i) => [i + r() * k, x])
+        .sort((a, b) => a[0] - b[0])
+        .map((x) => x[1]);
+      if (fair(q, rows * COLS)) {
+        const first = shuffle(q.splice(0, rows * COLS), r);
+        return { rows, n, queue: [...first, ...q] };
+      }
+    }
+}
+const at = (g, x, y) => g.grid[y]?.[x] || null;
+const fits = (a, b, dx, dy) => a && b && a.s === b.s && b.fx - a.fx === dx && b.fy - a.fy === dy;
+const D = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+function groupOf(g, t) {
+  const seen = new Set([t]),
+    st = [t];
+  while (st.length) {
+    const a = st.pop();
+    for (const [dx, dy] of D) {
+      const b = at(g, a.x + dx, a.y + dy);
+      if (fits(a, b, dx, dy) && !seen.has(b)) {
+        seen.add(b);
+        st.push(b);
+      }
+    }
+  }
+  return [...seen];
+}
+const tilesOf = (g) => g.grid.flat().filter(Boolean);
+function groups(g) {
+  const done = new Set(),
+    out = [];
+  for (const t of tilesOf(g))
+    if (!done.has(t)) {
+      const a = groupOf(g, t);
+      a.forEach((x) => done.add(x));
+      out.push(a);
+    }
+  return out;
+}
+const put = (g, t, x, y) => {
+  g.grid[y][x] = t;
+  if (t) {
+    t.x = x;
+    t.y = y;
+  }
+};
+/* Stuck-together pieces fall as one. */
+function settle(g) {
+  let any = true;
+  while (any) {
+    any = false;
+    for (const a of groups(g).sort(
+      (p, q) => Math.max(...q.map((t) => t.y)) - Math.max(...p.map((t) => t.y)),
+    )) {
+      const own = new Set(a);
+      if (a.every((t) => t.y + 1 < g.rows && (!at(g, t.x, t.y + 1) || own.has(at(g, t.x, t.y + 1))))) {
+        a.forEach((t) => (g.grid[t.y][t.x] = null));
+        a.forEach((t) => put(g, t, t.x, t.y + 1));
+        any = true;
+      }
+    }
+  }
+}
+/* Each column has its own face-down stack. A gap in a column is filled from that column's stack.
+   Only if nothing on the board could be finished do other stacks lend cards, so a level can never jam. */
+const split = (n) => [0, 1, 2, 3].map((c) => Math.ceil((n - c) / COLS));
+function refill(g) {
+  const fresh = [],
+    take = (x, y, from) => {
+      const t = g.queue.shift();
+      put(g, t, x, y);
+      t.from = from;
+      fresh.push(t);
+    };
+  const gaps = () => {
+    const o = [];
+    for (let y = g.rows - 1; y >= 0; y--) for (let x = 0; x < COLS; x++) if (!g.grid[y][x]) o.push([x, y]);
+    return o;
+  };
+  if (!g.piles) {
+    for (const [x, y] of gaps()) if (g.queue.length) take(x, y, x);
+    g.piles = split(g.queue.length);
+    return fresh;
+  }
+  for (const [x, y] of gaps())
+    if (g.piles[x]) {
+      g.piles[x]--;
+      take(x, y, x);
+    }
+  for (const [x, y] of gaps()) {
+    if (!g.queue.length || ready(g).length) break;
+    const p = g.piles.indexOf(Math.max(...g.piles));
+    g.piles[p]--;
+    take(x, y, p);
+  }
+  return fresh;
+}
+const clampMove = (g, a, dx, dy) => [
+  Math.max(-Math.min(...a.map((t) => t.x)), Math.min(COLS - 1 - Math.max(...a.map((t) => t.x)), dx)),
+  Math.max(-Math.min(...a.map((t) => t.y)), Math.min(g.rows - 1 - Math.max(...a.map((t) => t.y)), dy)),
+];
+/* Move a group; whatever it lands on slides into the cells it left. */
+function shift(g, a, dx, dy) {
+  const key = (x, y) => y * COLS + x,
+    src = new Set(a.map((t) => key(t.x, t.y))),
+    dst = a.map((t) => [t, t.x + dx, t.y + dy]),
+    dk = new Set(dst.map((d) => key(d[1], d[2])));
+  const out = [];
+  for (const [, x, y] of dst)
+    if (!src.has(key(x, y))) {
+      let hx = x,
+        hy = y;
+      do {
+        hx -= dx;
+        hy -= dy;
+      } while (dk.has(key(hx, hy)));
+      out.push([at(g, x, y), hx, hy]);
+    }
+  a.forEach((t) => (g.grid[t.y][t.x] = null));
+  dst.forEach((d) => put(g, ...d));
+  out.forEach((o) => put(g, ...o));
+}
+const complete = (g) => groups(g).filter((a) => a.length === S[a[0].s].n);
+function ready(g) {
+  const m = {};
+  tilesOf(g).forEach((t) => (m[t.s] = m[t.s] || []).push(t));
+  return Object.values(m)
+    .filter((a) => a.length === S[a[0].s].n)
+    .sort(
+      (a, b) =>
+        b.reduce((m, t) => Math.max(m, groupOf(g, t).length), 0) / b.length -
+        a.reduce((m, t) => Math.max(m, groupOf(g, t).length), 0) / a.length,
+    );
+}
+
+/* Turn the artwork into one CSS class per postcard: .s0, .s1 ... */
+const sheet = document.createElement("style");
+sheet.textContent = S.map(
+  (s) =>
+    `.s${s.id}{background-image:url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s.w * 60} ${s.h * 80}" width="${s.w * 240}" height="${s.h * 320}" preserveAspectRatio="none">${s.art}<rect x="2" y="2" width="${s.w * 60 - 4}" height="${s.h * 80 - 4}" fill="none" stroke="#fff8ea" stroke-width="4"/></svg>`)}")}`,
+).join("\n");
+document.head.append(sheet);
+
+/* ---------- Screen ---------- */
+const $ = (id) => document.getElementById(id),
+  board = $("board");
+const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, calm ? Math.min(ms, 30) : ms));
+let save = { level: 1, album: [], hints: 3, wands: 3, sound: true };
+try {
+  Object.assign(save, JSON.parse(localStorage.getItem("postcard-tumble") || "{}"));
+} catch {}
+const keep = () => {
+  try {
+    localStorage.setItem("postcard-tumble", JSON.stringify(save));
+  } catch {}
+};
+let g = null,
+  CW = 70,
+  CH = 93,
+  busy = false,
+  drag = null,
+  sel = null,
+  els = new Map(),
+  cur = null,
+  run = 0;
+let ac;
+const beep = (f, d = 0.09, w = 0, type = "triangle", v = 0.12) => {
+  if (!save.sound) return;
+  try {
+    ac = ac || new AudioContext();
+    const o = ac.createOscillator(),
+      a = ac.createGain(),
+      t = ac.currentTime + w;
+    o.type = type;
+    o.frequency.value = f;
+    a.gain.setValueAtTime(v, t);
+    a.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(a).connect(ac.destination);
+    o.start(t);
+    o.stop(t + d);
+  } catch {}
+};
+const tip = (t) => ($("tip").textContent = t);
+function size() {
+  const st = $("stage").getBoundingClientRect(),
+    w = Math.min(st.width, 460) - 24,
+    h = st.height - 92;
+  CW = Math.max(40, Math.floor(Math.min(w / COLS, (h / (g.rows + 0.5)) * 0.75)));
+  CH = Math.round((CW * 4) / 3);
+  $("slot").style.height = Math.round(CH * 0.5) + "px";
+  $("slot").style.setProperty("--ch", CH + "px");
+  board.style.width = CW * COLS + "px";
+  board.style.height = CH * g.rows + "px";
+  board.querySelectorAll(".cell").forEach((e) => e.remove());
+  for (let y = 0; y < g.rows; y++)
+    for (let x = 0; x < COLS; x++) {
+      const e = document.createElement("div");
+      e.className = "cell";
+      e.style.cssText = `left:${x * CW + 2}px;top:${y * CH + 2}px;width:${CW - 4}px;height:${CH - 4}px`;
+      board.prepend(e);
+    }
+  tilesOf(g).forEach((t) => {
+    const e = els.get(t);
+    if (e) {
+      e.style.width = CW + "px";
+      e.style.height = CH + "px";
+    }
+  });
+  draw(0);
+}
+const pos = (t, dx = 0, dy = 0) => `translate(${t.x * CW + dx}px,${t.y * CH + dy}px)`;
+function make(t) {
+  const s = S[t.s],
+    e = document.createElement("div");
+  e.className = "tile";
+  e.dataset.id = t.id;
+  e.style.width = CW + "px";
+  e.style.height = CH + "px";
+  e.innerHTML = `<div class="face s${s.id}" style="background-size:${s.w * 100}% ${s.h * 100}%;background-position:${s.w > 1 ? (t.fx / (s.w - 1)) * 100 : 0}% ${s.h > 1 ? (t.fy / (s.h - 1)) * 100 : 0}%"></div>`;
+  board.append(e);
+  els.set(t, e);
+  return e;
+}
+function draw(ms = 170) {
+  for (const t of tilesOf(g)) {
+    const e = els.get(t) || make(t),
+      j = D.map(([dx, dy]) => fits(t, at(g, t.x + dx, t.y + dy), dx, dy)),
+      [r, l, b, u] = j,
+      i = (v) => (v ? "-0.5px" : "2px"),
+      c = (p, q) => (p || q ? "0" : "7px");
+    e.style.transition = ms && !calm ? `transform ${ms}ms cubic-bezier(.3,.1,.4,1)` : "none";
+    e.style.transform = pos(t);
+    e.firstChild.style.clipPath = `inset(${i(u)} ${i(r)} ${i(b)} ${i(l)} round ${c(u, l)} ${c(u, r)} ${c(b, r)} ${c(b, l)})`;
+  }
+  $("lv").textContent = g.level;
+  $("left").textContent = g.queue.length;
+  $("mv").textContent = g.moves;
+  stacks();
+  $("hn").textContent = save.hints;
+  $("wn").textContent = save.wands;
+  $("hint").disabled = !save.hints;
+  $("wand").disabled = !save.wands;
+}
+let shown = [];
+/* The next card to fall is the lowest one; the rest step up behind the plate. */
+function stacks() {
+  const p = g.piles || split(g.queue.length);
+  if ($("slot").children.length && p.join() === shown.join() && shown.ch === CH) return;
+  $("slot").innerHTML = p
+    .map((n, c) => {
+      const k = Math.min(n, 4),
+        e = Math.max(3, Math.round(CH * 0.055));
+      return `<div class="stack${n < shown[c] ? " step" : ""}">${Array.from({ length: k }, (_, i) => `<i class="back" style="bottom:${2 + i * e}px"></i>`).join("")}${n ? `<b style="bottom:${(k - 1) * e + Math.round(CH * 0.13)}px">${n}</b>` : ""}</div>`;
+    })
+    .join("");
+  shown = p.slice();
+  shown.ch = CH;
+}
+async function dropIn(fresh) {
+  if (!fresh.length) return;
+  const col = [0, 0, 0, 0];
+  const items = fresh.map((t) => ({ t, e: make(t), k: col[t.x]++ }));
+  draw(0);
+  for (const { t, e, k } of items) {
+    e.classList.add("new", "down");
+    e.style.transition = "none";
+    e.style.transform = `translate(${t.from * CW}px,${(-1 - k) * CH}px)`;
+  }
+  board.offsetHeight;
+  let last = 0;
+  for (const { t, e, k } of items) {
+    const fall = 240 + (t.y + k + 1) * 45,
+      d = k * 70 + t.x * 35;
+    last = Math.max(last, fall + d);
+    e.style.transition = calm ? "none" : `transform ${fall}ms cubic-bezier(.5,0,.75,1) ${d}ms`;
+    e.style.transform = pos(t);
+    beep(150 + t.x * 20, 0.06, (d + fall) / 1000, "sine", 0.07);
+    if (calm) {
+      e.classList.remove("down");
+      continue;
+    }
+    setTimeout(() => e.classList.add("turn"), fall + d + 60);
+    setTimeout(
+      () => {
+        e.classList.remove("down", "turn");
+        e.classList.add("open");
+      },
+      fall + d + 190,
+    );
+    setTimeout(() => e.classList.remove("open"), fall + d + 360);
+  }
+  await wait(last + 370);
+  items.forEach((x) => x.e.classList.remove("new"));
+}
+async function fly(a) {
+  const s = S[a[0].s],
+    x = Math.min(...a.map((t) => t.x)),
+    y = Math.min(...a.map((t) => t.y)),
+    e = document.createElement("div");
+  e.className = `card fly s${s.id}`;
+  e.style.cssText = `left:${x * CW}px;top:${y * CH}px;width:${s.w * CW}px;height:${s.h * CH}px`;
+  $("box").append(e);
+  const b = board.getBoundingClientRect(),
+    o = $("box").getBoundingClientRect();
+  e.style.left = b.left - o.left + x * CW + "px";
+  e.style.top = b.top - o.top + y * CH + "px";
+  const btn = $("openAlbum").offsetParent ? $("openAlbum") : $("cards"),
+    q = btn.getBoundingClientRect(),
+    m = e.getBoundingClientRect();
+  const tx = q.left + q.width / 2 - m.left - m.width / 2,
+    ty = q.top + Math.min(q.height / 2, 90) - m.top - m.height / 2;
+  a.forEach((t) => {
+    els.get(t)?.remove();
+    els.delete(t);
+    g.grid[t.y][t.x] = null;
+  });
+  if (!calm)
+    await e.animate(
+      [
+        { transform: "scale(1)" },
+        { transform: "scale(1.12) rotate(-2deg)", offset: 0.35 },
+        { transform: "scale(1.08) rotate(-1deg)", offset: 0.5 },
+        { transform: `translate(${tx}px,${ty}px) scale(.12) rotate(14deg)`, opacity: 0.7 },
+      ],
+      { duration: 820, easing: "ease-in-out" },
+    ).finished;
+  e.remove();
+}
+async function resolve() {
+  const my = run;
+  busy = true;
+  for (;;) {
+    settle(g);
+    draw();
+    await wait(180);
+    if (my !== run) return;
+    const done = complete(g);
+    if (!done.length) {
+      const f = refill(g);
+      if (!f.length) break;
+      await dropIn(f);
+      if (my !== run) return;
+      continue;
+    }
+    let gift = false;
+    for (const a of done) {
+      g.sent.push(a[0].s);
+      if (!save.album.includes(a[0].s)) {
+        save.album.push(a[0].s);
+        if (save.album.length % 5 === 0) {
+          save.wands++;
+          gift = true;
+        }
+      }
+    }
+    [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.18, i * 0.07));
+    keep();
+    const names = done.map((a) => S[a[0].s].name).join(" and ");
+    tip(gift ? `${names} posted. Five new cards, so here is an extra wand.` : `${names} posted!`);
+    await Promise.all(done.map(fly));
+    if (my !== run) return;
+    album();
+    settle(g);
+    draw();
+    await wait(180);
+    if (my !== run) return;
+    const f = refill(g);
+    await dropIn(f);
+    if (my !== run) return;
+  }
+  busy = false;
+  if (!tilesOf(g).length) win();
+}
+function win() {
+  save.hints++;
+  save.level = Math.max(save.level, g.level + 1);
+  g.won = true;
+  keep();
+  draw();
+  levels();
+  $("fan").innerHTML = g.sent.map((i) => mini(S[i], 30)).join("");
+  $("wp").textContent =
+    `Level ${g.level} cleared in ${g.moves} ${g.moves === 1 ? "move" : "moves"}. You earned a hint.`;
+  $("win").hidden = false;
+  $("next").focus({ preventScroll: true });
+  tip("");
+  [392, 523, 659, 784, 1047].forEach((f, i) => beep(f, 0.3, i * 0.11));
+}
+const mini = (s, h) =>
+  `<i class="s${s.id}" title="${s.name}" style="background-size:100% 100%;width:${(h * s.w * 0.75) / Math.max(1, s.h / 2)}px;height:${(h * s.h) / Math.max(1, s.h / 2)}px"></i>`;
+function album() {
+  $("atext").textContent =
+    `${save.album.length} of ${S.length} postcards found. Every five new ones earn a wand.`;
+  $("cards").innerHTML = S.map((s) => {
+    if (!save.album.includes(s.id)) return '<div aria-label="Not found yet"></div>';
+    const r = (s.w * 0.75) / s.h,
+      w = r > 0.75;
+    return `<div><i class="s${s.id}" role="img" aria-label="${s.name}" style="aspect-ratio:${r};${w ? "width:100%" : "height:100%"}"></i></div>`;
+  }).join("");
+}
+function levels() {
+  $("levels").innerHTML = LEVELS.map(
+    (_, i) => `<button data-l="${i + 1}" aria-current="${g.level === i + 1}">${i + 1}</button>`,
+  ).join("");
+}
+async function start(level, from) {
+  const my = ++run;
+  els.forEach((e) => e.remove());
+  els.clear();
+  board.querySelectorAll(".ghost").forEach((e) => e.remove());
+  document.querySelectorAll(".fly").forEach((e) => e.remove());
+  drag = sel = null;
+  busy = true;
+  $("win").hidden = true;
+  if (from) {
+    g = from;
+    g.grid = g.grid.map((r) => r.slice());
+  } else {
+    const d = deal(level);
+    g = {
+      ...d,
+      level,
+      moves: 0,
+      sent: [],
+      grid: Array.from({ length: d.rows }, () => Array(COLS).fill(null)),
+    };
+  }
+  size();
+  levels();
+  album();
+  if (!from) {
+    tip(
+      level === 1
+        ? "Drag pieces together to rebuild each postcard."
+        : level === 4
+          ? "Bigger postcards now: some have six pieces."
+          : `${g.n} postcards to rebuild.`,
+    );
+    const f = refill(g);
+    await dropIn(f);
+    if (my !== run) return;
+  }
+  await resolve();
+}
+
+/* ---------- Playing ---------- */
+const clearMarks = () =>
+  board.querySelectorAll(".hint,.sel").forEach((e) => e.classList.remove("hint", "sel"));
+function doMove(a, dx, dy) {
+  [dx, dy] = clampMove(g, a, dx, dy);
+  clearMarks();
+  sel = null;
+  if (!dx && !dy) {
+    draw();
+    return false;
+  }
+  const before = groups(g).length;
+  shift(g, a, dx, dy);
+  g.moves++;
+  beep(groups(g).length < before ? 440 : 230, 0.07);
+  if (g.moves === 1 && g.level === 1) tip("Pieces that fit stick together and move as one.");
+  resolve();
+  return true;
+}
+const cellAt = (e) => {
+  const b = board.getBoundingClientRect();
+  return [Math.floor((e.clientX - b.left) / CW), Math.floor((e.clientY - b.top) / CH)];
+};
+function tapCell(x, y) {
+  const t = at(g, x, y);
+  if (sel) {
+    const s = sel;
+    if ((s.x === x && s.y === y) || (t && groupOf(g, s).includes(t))) {
+      clearMarks();
+      sel = null;
+      return;
+    }
+    doMove(groupOf(g, s), x - s.x, y - s.y);
+    return;
+  }
+  if (t) {
+    sel = t;
+    clearMarks();
+    groupOf(g, t).forEach((q) => els.get(q).classList.add("sel"));
+  }
+}
+board.addEventListener("pointerdown", (e) => {
+  if (busy || drag || e.button) return;
+  cur = null;
+  showCur();
+  const [x, y] = cellAt(e),
+    t = at(g, x, y);
+  drag = { t, x, y, sx: e.clientX, sy: e.clientY, id: e.pointerId, on: false, a: t ? groupOf(g, t) : [] };
+  try {
+    board.setPointerCapture(e.pointerId);
+  } catch {}
+});
+board.addEventListener("pointermove", (e) => {
+  if (!drag || e.pointerId !== drag.id || !drag.t) return;
+  const dx = e.clientX - drag.sx,
+    dy = e.clientY - drag.sy;
+  if (!drag.on) {
+    if (Math.hypot(dx, dy) < 7) return;
+    drag.on = true;
+    sel = null;
+    clearMarks();
+    drag.a.forEach((t) => els.get(t).classList.add("lift"));
+    drag.g = drag.a.map(() => {
+      const d = document.createElement("div");
+      d.className = "ghost";
+      d.style.width = CW + "px";
+      d.style.height = CH + "px";
+      board.append(d);
+      return d;
+    });
+  }
+  drag.a.forEach((t) => (els.get(t).style.transform = pos(t, dx, dy)));
+  const [mx, my] = clampMove(g, drag.a, Math.round(dx / CW), Math.round(dy / CH));
+  drag.a.forEach(
+    (t, i) => (drag.g[i].style.transform = `translate(${(t.x + mx) * CW}px,${(t.y + my) * CH}px)`),
+  );
+});
+function end(e, cancel) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag;
+  drag = null;
+  if (!d.on) {
+    if (!cancel) tapCell(d.x, d.y);
+    return;
+  }
+  d.g.forEach((x) => x.remove());
+  d.a.forEach((t) => els.get(t).classList.remove("lift"));
+  board.offsetHeight;
+  doMove(
+    d.a,
+    cancel ? 0 : Math.round((e.clientX - d.sx) / CW),
+    cancel ? 0 : Math.round((e.clientY - d.sy) / CH),
+  );
+}
+board.addEventListener("pointerup", (e) => end(e));
+board.addEventListener("pointercancel", (e) => end(e, true));
+function showCur() {
+  let c = $("cur");
+  if (!cur) {
+    c?.remove();
+    return;
+  }
+  if (!c) {
+    c = document.createElement("div");
+    c.id = "cur";
+    board.append(c);
+  }
+  c.style.cssText = `width:${CW}px;height:${CH}px;transform:translate(${cur[0] * CW}px,${cur[1] * CH}px)`;
+}
+board.addEventListener("keydown", (e) => {
+  const m = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
+  if (m) {
+    e.preventDefault();
+    cur = cur
+      ? [Math.max(0, Math.min(3, cur[0] + m[0])), Math.max(0, Math.min(g.rows - 1, cur[1] + m[1]))]
+      : [0, 0];
+    showCur();
+  } else if ((e.key === " " || e.key === "Enter") && cur) {
+    e.preventDefault();
+    if (!busy) tapCell(...cur);
+  }
+});
+$("hint").onclick = () => {
+  if (busy || !save.hints) return;
+  for (const a of ready(g))
+    for (const t of a)
+      for (const [dx, dy] of D) {
+        const b = a.find((q) => fits(t, q, dx, dy));
+        if (b && !groupOf(g, t).includes(b)) {
+          save.hints--;
+          keep();
+          clearMarks();
+          sel = null;
+          draw();
+          [t, b].forEach((q) => els.get(q).classList.add("hint"));
+          tip(`These two belong together: ${S[t.s].name}.`);
+          return;
+        }
+      }
+};
+$("wand").onclick = () => {
+  if (busy || !save.wands) return;
+  const a = ready(g)[0];
+  if (!a) return;
+  save.wands--;
+  keep();
+  clearMarks();
+  sel = null;
+  const s = S[a[0].s];
+  let best = [-1];
+  for (let x = 0; x <= COLS - s.w; x++)
+    for (let y = 0; y <= g.rows - s.h; y++) {
+      const n = a.filter((t) => t.x === x + t.fx && t.y === y + t.fy).length + y / 10;
+      if (n > best[0]) best = [n, x, y];
+    }
+  for (const t of a) {
+    const ox = t.x,
+      oy = t.y,
+      nx = best[1] + t.fx,
+      ny = best[2] + t.fy,
+      o = at(g, nx, ny);
+    if (o === t) continue;
+    put(g, o, ox, oy);
+    put(g, t, nx, ny);
+  }
+  beep(880, 0.25);
+  beep(1320, 0.3, 0.1);
+  draw(380);
+  busy = true;
+  const my = run;
+  wait(400).then(() => my === run && resolve());
+};
+$("restart").onclick = () => start(g.level);
+$("next").onclick = () => start(g.level + 1);
+const snd = () => {
+  $("sound").setAttribute("aria-pressed", save.sound);
+  $("waves").style.opacity = save.sound ? 1 : 0;
+};
+$("sound").onclick = () => {
+  save.sound = !save.sound;
+  keep();
+  snd();
+};
+$("openAlbum").onclick = () => {
+  $("album").classList.add("open");
+  $("closeAlbum").focus();
+};
+$("closeAlbum").onclick = () => {
+  $("album").classList.remove("open");
+  $("openAlbum").focus();
+};
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape") $("album").classList.remove("open");
+});
+$("levels").onclick = (e) => {
+  const l = +e.target.dataset?.l;
+  if (l) {
+    $("album").classList.remove("open");
+    start(l);
+  }
+};
+new ResizeObserver(() => {
+  if (g && !drag) size();
+}).observe($("stage"));
+snd();
+window.postcardTumble = {
+  get state() {
+    return g;
+  },
+  get busy() {
+    return busy;
+  },
+  rules: { S, deal, fair, groupOf, groups, settle, refill, shift, complete, ready, tilesOf, clampMove, conf },
+};
+window.claude?.hot?.snapshot?.(() =>
+  busy || !g ? null : { level: g.level, g: JSON.parse(JSON.stringify(g)) },
+);
+const boot = (d) => {
+  const s = d?.g;
+  if (s && !s.won) {
+    const grid = s.grid;
+    start(s.level, { ...s, grid });
+  } else start(save.level);
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
+</script>
+  </body>
+</html>

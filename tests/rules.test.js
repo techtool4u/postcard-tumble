@@ -1,0 +1,92 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { S } from "../src/art.js";
+import {
+  COLS,
+  LEVELS,
+  clampMove,
+  complete,
+  deal,
+  fair,
+  groupOf,
+  refill,
+  settle,
+  shift,
+  tilesOf,
+} from "../src/rules.js";
+import { nextMove } from "./solver.js";
+
+const board = (rows) => Array.from({ length: rows }, () => Array(COLS).fill(null));
+const newGame = (level) => {
+  const d = deal(level);
+  return { ...d, grid: board(d.rows) };
+};
+
+test("artwork sizes fit the board", () => {
+  S.forEach((s, i) => {
+    assert.equal(s.id, i);
+    assert.equal(s.n, s.w * s.h);
+    assert.ok(s.w <= COLS && s.h <= 4, `${s.name} is too big`);
+  });
+});
+
+test("the same level always deals the same cards", () => {
+  assert.deepEqual(deal(5), deal(5));
+});
+
+test("every deal passes the fairness check", () => {
+  for (let level = 1; level <= 40; level++) {
+    const d = deal(level);
+    assert.ok(fair(d.queue, d.rows * COLS), `level ${level}`);
+  }
+});
+
+test("levels 1 to 40 can be finished without boosters", () => {
+  for (let level = 1; level <= 40; level++) {
+    const g = newGame(level);
+    const total = g.queue.length;
+    let cleared = 0;
+    let moves = 0;
+    refill(g);
+    for (;;) {
+      settle(g);
+      const done = complete(g).flat();
+      if (done.length) {
+        done.forEach((t) => (g.grid[t.y][t.x] = null));
+        cleared += done.length;
+        continue;
+      }
+      if (refill(g).length) continue;
+      assert.equal(
+        tilesOf(g).length + g.queue.length + cleared,
+        total,
+        `level ${level}: a piece was lost or copied`,
+      );
+      assert.equal(
+        g.piles.reduce((a, b) => a + b),
+        g.queue.length,
+        `level ${level}: stacks disagree with the queue`,
+      );
+      if (!tilesOf(g).length) break;
+      const m = nextMove(g);
+      assert.ok(m, `level ${level}: no postcard can be finished`);
+      const group = groupOf(g, m.t);
+      const [dx, dy] = clampMove(g, group, m.dx, m.dy);
+      assert.ok(dx || dy, `level ${level}: blocked move`);
+      shift(g, group, dx, dy);
+      assert.ok(++moves < 600, `level ${level}: player is going in circles`);
+    }
+    assert.equal(cleared, total);
+  }
+});
+
+test("a gap is filled from the stack above its own column", () => {
+  const g = newGame(LEVELS.length);
+  refill(g);
+  const before = [...g.piles];
+  g.grid[0][2] = null;
+  const fresh = refill(g);
+  assert.equal(fresh.length, 1);
+  assert.deepEqual([fresh[0].x, fresh[0].from], [2, 2]);
+  assert.equal(g.piles[2], before[2] - 1);
+});

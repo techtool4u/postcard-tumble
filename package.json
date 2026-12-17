@@ -1,0 +1,19 @@
+{
+  "name": "postcard-tumble",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Falling-card jigsaw puzzle prototype",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node scripts/serve.js",
+    "build": "node scripts/build.js",
+    "test": "node --test tests/rules.test.js",
+    "test:browser": "node --test tests/browser.test.js",
+    "format": "prettier --write src scripts tests"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0",
+    "prettier": "^3.4.0"
+  }
+}
