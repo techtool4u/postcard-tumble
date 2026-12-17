@@ -12,14 +12,13 @@ These are suggestions, not decisions. Confirm with the owner before starting the
 - No way to lose, so later levels are busier rather than riskier.
 - Only 22 postcards, and levels from 9 on use 20 of them, so pictures repeat quickly.
 - Levels from 9 on share the same settings.
-- A level in progress is lost on reload.
 - No undo.
 - Fonts need a network connection.
 
 ## Ideas
 
 - [ ] Challenge: a move target with stars, or a limited number of swaps
-- [ ] Save the level in progress
+- [x] Save the level in progress
 - [ ] Undo the last move
 - [ ] Many more postcards, perhaps in themed sets with a reward for each set
 - [ ] A smoother difficulty curve after level 8

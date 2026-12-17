@@ -197,3 +197,51 @@ export function ready(g) {
         a.reduce((m, t) => Math.max(m, groupOf(g, t).length), 0) / a.length,
     );
 }
+/* Check a saved level before playing it. Returns a fresh game, or null if anything does not add up
+   (an old save, a changed postcard, a damaged entry), so the caller can deal the level again. */
+export function restore(s) {
+  try {
+    const int = (v, lo, hi = Infinity) => Number.isInteger(v) && v >= lo && v <= hi;
+    if (!s || !int(s.level, 1) || !int(s.rows, 1, 8) || !int(s.moves, 0)) return null;
+    if (!Array.isArray(s.grid) || s.grid.length !== s.rows || !Array.isArray(s.queue)) return null;
+    if (!Array.isArray(s.piles) || s.piles.length !== COLS || !s.piles.every((p) => int(p, 0))) return null;
+    if (s.piles.reduce((a, b) => a + b, 0) !== s.queue.length) return null;
+    if (!Array.isArray(s.sent) || !s.sent.every((i) => S[i])) return null;
+    const ids = new Set(),
+      parts = new Set(),
+      count = {};
+    /* Any bad tile or row throws, and the catch below turns that into null. */
+    const tile = (t) => {
+      const c = t && S[t.s];
+      if (!c || !int(t.id, 0) || ids.has(t.id) || !int(t.fx, 0, c.w - 1) || !int(t.fy, 0, c.h - 1)) throw 0;
+      const part = `${t.s} ${t.fx} ${t.fy}`;
+      if (parts.has(part) || s.sent.includes(t.s)) throw 0;
+      ids.add(t.id);
+      parts.add(part);
+      count[t.s] = (count[t.s] || 0) + 1;
+      const n = { id: t.id, s: t.s, fx: t.fx, fy: t.fy };
+      if (int(t.from, 0, COLS - 1)) n.from = t.from;
+      return n;
+    };
+    const grid = s.grid.map((row, y) => {
+      if (!Array.isArray(row) || row.length !== COLS) throw 0;
+      return row.map((t, x) => (t === null ? null : Object.assign(tile(t), { x, y })));
+    });
+    const queue = s.queue.map(tile);
+    if (!Object.keys(count).every((k) => count[k] === S[k].n)) return null;
+    const n = Object.keys(count).length + s.sent.length;
+    return {
+      level: s.level,
+      rows: s.rows,
+      n,
+      moves: s.moves,
+      sent: [...s.sent],
+      won: false,
+      grid,
+      queue,
+      piles: [...s.piles],
+    };
+  } catch {
+    return null;
+  }
+}

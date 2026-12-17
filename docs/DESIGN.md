@@ -54,7 +54,11 @@ The automated player needs about 11 moves on level 1 and 51 on level 8. These se
 
 ## Saving
 
-`localStorage` key `postcard-tumble`: `{level, album, hints, wands, sound}`. A level in progress is not saved across a page reload. The `window.claude?.hot` lines keep it through live updates when the game is published as a Claude artifact; elsewhere they do nothing.
+`localStorage` key `postcard-tumble`: `{level, album, hints, wands, sound, game}`. `level` is the highest level reached.
+
+`game` is the level in progress: `{level, rows, n, moves, sent, grid, queue, piles}`, or `null` once it is won. `keepGame()` writes it after the first cards are dealt, after every move or wand, and when the board goes still. It is never written in the middle of a clear, so a reload never counts a postcard twice. On load, `restore()` in `rules.js` checks it: every piece must be on the grid or in the queue exactly once, the stacks must add up to the queue, and every postcard must still have the size it was saved with. If anything is off, the saved level is dropped and `level` is dealt fresh. A highlighted hint and a half-finished tap are not kept.
+
+The `window.claude?.hot` lines keep it through live updates when the game is published as a Claude artifact; elsewhere they do nothing.
 
 ## Artwork
 

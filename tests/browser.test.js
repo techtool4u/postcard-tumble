@@ -105,3 +105,40 @@ test("fits small phones and desktop", async () => {
     await p.context().close();
   }
 });
+
+test("a reload carries on the level in progress", async () => {
+  const p = await open(390, 844);
+  for (let i = 0; i < 3; i++) {
+    const m = await points(p);
+    await p.mouse.click(...m.from);
+    await p.mouse.click(...m.to);
+    await idle(p);
+  }
+  const keep = (g) => ({
+    level: g.level,
+    moves: g.moves,
+    sent: g.sent,
+    grid: g.grid,
+    queue: g.queue,
+    piles: g.piles,
+  });
+  const before = keep(await state(p));
+  assert.equal(before.moves, 3);
+  await p.reload();
+  await idle(p);
+  assert.deepEqual(keep(await state(p)), before);
+  assert.match(await p.locator("#tip").textContent(), /as you left it/);
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});
+
+test("winning a level forgets it, so a reload starts the next one", { timeout: 120000 }, async () => {
+  const p = await open(390, 844);
+  await play(p);
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("postcard-tumble")).game), null);
+  await p.reload();
+  await idle(p);
+  const g = await state(p);
+  assert.deepEqual([g.level, g.moves], [2, 0]);
+  await p.context().close();
+});

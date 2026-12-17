@@ -10,6 +10,7 @@ import {
   fair,
   groupOf,
   refill,
+  restore,
   settle,
   shift,
   tilesOf,
@@ -89,4 +90,80 @@ test("a gap is filled from the stack above its own column", () => {
   assert.equal(fresh.length, 1);
   assert.deepEqual([fresh[0].x, fresh[0].from], [2, 2]);
   assert.equal(g.piles[2], before[2] - 1);
+});
+
+// Runs settle, clear and refill until the board is still, like resolve() in main.js.
+const calm = (g) => {
+  for (;;) {
+    settle(g);
+    const done = complete(g);
+    if (done.length) {
+      done.forEach((a) => {
+        g.sent.push(a[0].s);
+        a.forEach((t) => (g.grid[t.y][t.x] = null));
+      });
+      continue;
+    }
+    if (!refill(g).length) return;
+  }
+};
+const move = (g) => {
+  const m = nextMove(g);
+  const group = groupOf(g, m.t);
+  shift(g, group, ...clampMove(g, group, m.dx, m.dy));
+  g.moves++;
+  calm(g);
+};
+const saved = (g) =>
+  JSON.parse(
+    JSON.stringify({
+      level: g.level,
+      rows: g.rows,
+      n: g.n,
+      moves: g.moves,
+      sent: g.sent,
+      grid: g.grid,
+      queue: g.queue,
+      piles: g.piles,
+    }),
+  );
+
+test("a level saved halfway comes back the same and can still be finished", () => {
+  const g = { ...newGame(6), level: 6, moves: 0, sent: [] };
+  calm(g);
+  for (let i = 0; i < 12; i++) move(g);
+  assert.ok(g.sent.length > 0 && g.queue.length > 0, "test should stop partway through the level");
+  const r = restore(saved(g));
+  assert.ok(r);
+  assert.deepEqual(saved(r), saved(g));
+  assert.equal(r.n, g.n);
+  for (let i = 0; tilesOf(r).length; i++) {
+    assert.ok(i < 600, "restored level could not be finished");
+    move(r);
+  }
+  assert.equal(new Set(r.sent).size, r.n);
+});
+
+test("a damaged or out-of-date save is refused", () => {
+  const g = { ...newGame(3), level: 3, moves: 0, sent: [] };
+  calm(g);
+  move(g);
+  const ok = saved(g);
+  assert.ok(restore(ok));
+  const broken = [
+    null,
+    "nonsense",
+    { ...ok, rows: 9 },
+    { ...ok, piles: [0, 0, 0, 0] },
+    {
+      ...ok,
+      queue: ok.queue.slice(1),
+      piles: ok.piles.map((p, i) => (i === ok.piles.indexOf(Math.max(...ok.piles)) ? p - 1 : p)),
+    },
+    { ...ok, sent: [...ok.sent, ok.grid.flat().find(Boolean).s] },
+    { ...ok, grid: ok.grid.map((row) => row.map((t) => t && { ...t, s: 999 })) },
+    { ...ok, grid: ok.grid.map((row) => row.map((t) => t && { ...t, fx: 7 })) },
+    { ...ok, grid: ok.grid.map((row) => row.slice(1)) },
+  ];
+  broken.forEach((b, i) => assert.equal(restore(b), null, `damaged save ${i} was accepted`));
 });

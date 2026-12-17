@@ -19,6 +19,7 @@ import {
   shift,
   complete,
   ready,
+  restore,
 } from "./rules.js";
 /* Turn the artwork into one CSS class per postcard: .s0, .s1 ... */
 const sheet = document.createElement("style");
@@ -33,7 +34,7 @@ const $ = (id) => document.getElementById(id),
   board = $("board");
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, calm ? Math.min(ms, 30) : ms));
-let save = { level: 1, album: [], hints: 3, wands: 3, sound: true };
+let save = { level: 1, album: [], hints: 3, wands: 3, sound: true, game: null };
 try {
   Object.assign(save, JSON.parse(localStorage.getItem("postcard-tumble") || "{}"));
 } catch {}
@@ -41,6 +42,13 @@ const keep = () => {
   try {
     localStorage.setItem("postcard-tumble", JSON.stringify(save));
   } catch {}
+};
+/* Remember the level in progress, so a reload carries on from here. Call it only when g is whole:
+   every tile is on the grid or in the queue, and sent lists exactly the postcards that are gone. */
+const keepGame = () => {
+  const { level, rows, n, moves, sent, grid, queue, piles } = g;
+  save.game = g.won ? null : JSON.parse(JSON.stringify({ level, rows, n, moves, sent, grid, queue, piles }));
+  keep();
 };
 let g = null,
   CW = 70,
@@ -257,12 +265,14 @@ async function resolve() {
     if (my !== run) return;
   }
   busy = false;
-  if (!tilesOf(g).length) win();
+  if (tilesOf(g).length) keepGame();
+  else win();
 }
 function win() {
   save.hints++;
   save.level = Math.max(save.level, g.level + 1);
   g.won = true;
+  save.game = null;
   keep();
   draw();
   levels();
@@ -325,6 +335,7 @@ async function start(level, from) {
           : `${g.n} postcards to rebuild.`,
     );
     const f = refill(g);
+    keepGame();
     await dropIn(f);
     if (my !== run) return;
   }
@@ -345,6 +356,7 @@ function doMove(a, dx, dy) {
   const before = groups(g).length;
   shift(g, a, dx, dy);
   g.moves++;
+  keepGame();
   beep(groups(g).length < before ? 440 : 230, 0.07);
   if (g.moves === 1 && g.level === 1) tip("Pieces that fit stick together and move as one.");
   resolve();
@@ -498,6 +510,7 @@ $("wand").onclick = () => {
   }
   beep(880, 0.25);
   beep(1320, 0.3, 0.1);
+  keepGame();
   draw(380);
   busy = true;
   const my = run;
@@ -553,6 +566,12 @@ const boot = (d) => {
   if (s && !s.won) {
     const grid = s.grid;
     start(s.level, { ...s, grid });
+    return;
+  }
+  const kept = restore(save.game);
+  if (kept) {
+    start(kept.level, kept);
+    tip(`Welcome back. Level ${kept.level} is just as you left it.`);
   } else start(save.level);
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
