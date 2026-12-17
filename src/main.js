@@ -131,6 +131,7 @@ function draw(ms = 170) {
   $("lv").textContent = g.level;
   $("left").textContent = g.queue.length;
   $("mv").textContent = g.moves;
+  $("mvw").textContent = g.moves === 1 ? "move" : "moves";
   stacks();
   $("hn").textContent = save.hints;
   $("wn").textContent = save.wands;

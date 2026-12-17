@@ -533,7 +533,7 @@ header div {
             <div id="plate">
               <span>Level <b class="num" id="lv">1</b></span
               ><span><b class="num" id="left">0</b> to drop</span
-              ><span><b class="num" id="mv">0</b> moves</span>
+              ><span><b class="num" id="mv">0</b> <span id="mvw">moves</span></span>
             </div>
             <div id="slot" aria-hidden="true"></div>
             <div
@@ -1456,6 +1456,7 @@ function draw(ms = 170) {
   $("lv").textContent = g.level;
   $("left").textContent = g.queue.length;
   $("mv").textContent = g.moves;
+  $("mvw").textContent = g.moves === 1 ? "move" : "moves";
   stacks();
   $("hn").textContent = save.hints;
   $("wn").textContent = save.wands;

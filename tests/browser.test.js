@@ -76,6 +76,10 @@ test("tapping a piece and then a cell moves it", async () => {
   await p.mouse.click(...m.to);
   await idle(p);
   assert.equal((await state(p)).moves, 1);
+  assert.equal(
+    (await p.locator("#mv").textContent()) + " " + (await p.locator("#mvw").textContent()),
+    "1 move",
+  );
   await p.context().close();
 });
 
